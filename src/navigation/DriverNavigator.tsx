@@ -1,56 +1,51 @@
-import { createStaticNavigation } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { StyleSheet, Platform } from 'react-native';
-import { BlurView } from '@react-native-community/blur';
-import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import {
-    faHome,
-    faGaugeHigh,
-    faComments,
-    faWalkieTalkie,
-    faClipboardList,
-    faClipboard,
     faChartLine,
-    faUser,
-    faTriangleExclamation,
+    faClipboard,
+    faClipboardList,
+    faComments,
     faFlag,
+    faGaugeHigh,
+    faHome,
     faTimes,
+    faTriangleExclamation,
+    faUser,
+    faWalkieTalkie,
 } from '@fortawesome/free-solid-svg-icons';
-import { useTheme, Text, View, XStack, Image } from 'tamagui';
-import { navigatorConfig, get, config, toArray, getTheme } from '../utils';
-import { configCase } from '../utils/format';
-import { format } from 'date-fns';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { PortalHost } from '@gorhom/portal';
-import { useIsNotAuthenticated, useIsAuthenticated } from '../contexts/AuthContext';
+import { BlurView } from '@react-native-community/blur';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { format } from 'date-fns';
+import { Platform, StyleSheet } from 'react-native';
+import { Image, Text, useTheme, View, XStack } from 'tamagui';
 import { useTempStore } from '../contexts/TempStoreContext';
 import DriverDashboardScreen from '../screens/DriverDashboardScreen';
-import DriverOrderManagementScreen from '../screens/DriverOrderManagementScreen';
-import OrderScreen from '../screens/OrderScreen';
-import EntityScreen from '../screens/EntityScreen';
-import ProofOfDeliveryScreen from '../screens/ProofOfDeliveryScreen';
-import DriverReportScreen from '../screens/DriverReportScreen';
+import { config, get, getTheme, navigatorConfig, toArray } from '../utils';
+import { configCase } from '../utils/format';
+
+
+
+
 import CreateIssueScreen from '../screens/CreateIssueScreen';
+import DriverReportScreen from '../screens/DriverReportScreen';
 import EditIssueScreen from '../screens/EditIssueScreen';
 import IssueScreen from '../screens/IssueScreen';
-import CreateFuelReportScreen from '../screens/CreateFuelReportScreen';
-import EditFuelReportScreen from '../screens/EditFuelReportScreen';
-import FuelReportScreen from '../screens/FuelReportScreen';
-import ChatHomeScreen from '../screens/ChatHomeScreen';
+
 import ChatChannelScreen from '../screens/ChatChannelScreen';
+import ChatHomeScreen from '../screens/ChatHomeScreen';
 import ChatParticipantsScreen from '../screens/ChatParticipantsScreen';
 import CreateChatChannelScreen from '../screens/CreateChatChannelScreen';
-import DriverProfileScreen from '../screens/DriverProfileScreen';
 import DriverAccountScreen from '../screens/DriverAccountScreen';
-import { useOrderManager } from '../contexts/OrderManagerContext';
+import DriverProfileScreen from '../screens/DriverProfileScreen';
+
+import DeviceInfo from 'react-native-device-info';
+import BackButton from '../components/BackButton';
+import DriverOnlineToggle from '../components/DriverOnlineToggle';
+import HeaderButton from '../components/HeaderButton';
 import { useChat } from '../contexts/ChatContext';
 import useAppTheme from '../hooks/use-app-theme';
 import DriverLayout from '../layouts/DriverLayout';
-import DriverOnlineToggle from '../components/DriverOnlineToggle';
-import BackButton from '../components/BackButton';
-import HeaderButton from '../components/HeaderButton';
-import Badge from '../components/Badge';
-import DeviceInfo from 'react-native-device-info';
 
 const isAndroid = Platform.OS === 'android';
 const importedIconsMap = {
@@ -77,7 +72,7 @@ function getTabConfig(name, key, defaultValue = null) {
 }
 
 function createTabScreens() {
-    const tabs = toArray(navigatorConfig('driverNavigator.tabs', 'DriverDashboardTab,DriverTaskTab,DriverReportTab,DriverChatTab,DriverAccountTab'));
+    const tabs = toArray(navigatorConfig('driverNavigator.tabs', 'DriverDashboardTab,DriverReportTab,DriverChatTab,DriverAccountTab'));
     const screens = {
         DriverDashboardTab: {
             screen: DriverDashboardTab,
@@ -85,21 +80,7 @@ function createTabScreens() {
                 tabBarLabel: config('DRIVER_DASHBOARD_TAB_LABEL', 'Dash'),
             },
         },
-        DriverTaskTab: {
-            screen: DriverTaskTab,
-            options: () => {
-                const { allActiveOrders } = useOrderManager();
 
-                return {
-                    tabBarLabel: config('DRIVER_ORDER_TAB_LABEL', 'Orders'),
-                    tabBarBadge: allActiveOrders.length,
-                    tabBarBadgeStyle: {
-                        marginRight: -5,
-                        opacity: allActiveOrders.length ? 1 : 0.5,
-                    },
-                };
-            },
-        },
         DriverReportTab: {
             screen: DriverReportTab,
             options: () => {
@@ -156,9 +137,7 @@ function getDefaultTabIcon(routeName) {
         case 'DriverDashboardTab':
             icon = faGaugeHigh;
             break;
-        case 'DriverTaskTab':
-            icon = faClipboardList;
-            break;
+
         case 'DriverReportTab':
             icon = faFlag;
             break;
@@ -209,83 +188,7 @@ const DriverDashboardTab = createNativeStackNavigator({
     },
 });
 
-const DriverTaskTab = createNativeStackNavigator({
-    initialRouteName: 'DriverOrderManagement',
-    screens: {
-        DriverOrderManagement: {
-            screen: DriverOrderManagementScreen,
-            options: ({ route, navigation }) => {
-                return {
-                    headerShown: false,
-                };
-            },
-        },
-        Order: {
-            screen: OrderScreen,
-            options: ({ route, navigation }) => {
-                return {
-                    headerShown: false,
-                };
-            },
-        },
-        OrderModal: {
-            screen: OrderScreen,
-            options: ({ route, navigation }) => {
-                const order = route.params.order;
-                return {
-                    presentation: 'modal',
-                    headerTitle: '',
-                    headerLeft: (props) => (
-                        <Text color='$textPrimary' fontSize={20} fontWeight='bold' numberOfLines={1}>
-                            {order.id}
-                        </Text>
-                    ),
-                    headerRight: (props) => <HeaderButton icon={faTimes} onPress={() => navigation.goBack()} />,
-                    headerStyle: {
-                        backgroundColor: getTheme('background'),
-                        headerTintColor: getTheme('borderColor'),
-                    },
-                };
-            },
-        },
-        Entity: {
-            screen: EntityScreen,
-            options: ({ route, navigation }) => {
-                const params = route.params ?? {};
-                const entity = params.entity;
 
-                return {
-                    headerTitle: '',
-                    headerShown: true,
-                    headerLeft: (props) => (
-                        <Text color='$textPrimary' fontSize={20} fontWeight='bold' numberOfLines={1}>
-                            {entity.name ?? entity.tracking_number.tracking_number}
-                        </Text>
-                    ),
-                    headerRight: (props) => (
-                        <XStack alignItems='center' space='$2'>
-                            <Badge status={entity.tracking_number.status_code.toLowerCase()} />
-                            <HeaderButton icon={faTimes} onPress={() => navigation.goBack()} />
-                        </XStack>
-                    ),
-                    headerStyle: {
-                        backgroundColor: getTheme('background'),
-                        headerTintColor: getTheme('borderColor'),
-                    },
-                    presentation: 'modal',
-                };
-            },
-        },
-        ProofOfDelivery: {
-            screen: ProofOfDeliveryScreen,
-            options: ({ route, navigation }) => {
-                return {
-                    headerShown: false,
-                };
-            },
-        },
-    },
-});
 
 const DriverReportTab = createNativeStackNavigator({
     initialRouteName: 'DriverReport',
@@ -298,70 +201,7 @@ const DriverReportTab = createNativeStackNavigator({
                 };
             },
         },
-        CreateFuelReport: {
-            screen: CreateFuelReportScreen,
-            options: ({ route, navigation }) => {
-                return {
-                    presentation: 'modal',
-                    headerTitle: '',
-                    headerLeft: (props) => (
-                        <Text color='$textPrimary' fontSize={20} fontWeight='bold'>
-                            Create a new Fuel Report
-                        </Text>
-                    ),
-                    headerRight: (props) => <HeaderButton icon={faTimes} onPress={() => navigation.goBack()} />,
-                    headerStyle: {
-                        backgroundColor: getTheme('background'),
-                        headerTintColor: getTheme('borderColor'),
-                    },
-                };
-            },
-        },
-        EditFuelReport: {
-            screen: EditFuelReportScreen,
-            options: ({ route, navigation }) => {
-                const params = route.params || {};
-                const fuelReport = params.fuelReport;
 
-                return {
-                    presentation: 'modal',
-                    headerTitle: '',
-                    headerLeft: (props) => (
-                        <Text color='$textPrimary' fontSize={18} fontWeight='bold' numberOfLines={1}>
-                            Edit Fuel Report from {format(new Date(fuelReport.created_at), 'MMM dd, yyyy HH:mm')}
-                        </Text>
-                    ),
-                    headerRight: (props) => <HeaderButton icon={faTimes} onPress={() => navigation.goBack()} />,
-                    headerStyle: {
-                        backgroundColor: getTheme('background'),
-                        headerTintColor: getTheme('borderColor'),
-                    },
-                };
-            },
-        },
-        FuelReport: {
-            screen: FuelReportScreen,
-            options: ({ route, navigation }) => {
-                const {
-                    store: { fuelReport },
-                } = useTempStore();
-
-                return {
-                    presentation: 'modal',
-                    headerTitle: '',
-                    headerLeft: (props) => (
-                        <Text color='$textPrimary' fontSize={18} fontWeight='bold' numberOfLines={1}>
-                            {format(new Date(fuelReport.created_at), 'MMM dd, yyyy HH:mm')}
-                        </Text>
-                    ),
-                    headerRight: (props) => <PortalHost name='FuelReportScreenHeaderRightPortal' />,
-                    headerStyle: {
-                        backgroundColor: getTheme('background'),
-                        headerTintColor: getTheme('borderColor'),
-                    },
-                };
-            },
-        },
         CreateIssue: {
             screen: CreateIssueScreen,
             options: ({ route, navigation }) => {

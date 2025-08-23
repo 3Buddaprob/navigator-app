@@ -1,10 +1,10 @@
+import { useNavigation } from '@react-navigation/native';
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { later } from '../utils';
-import { useNotification } from '../contexts/NotificationContext';
 import { useChat } from '../contexts/ChatContext';
-import { useOrderManager } from '../contexts/OrderManagerContext';
+import { useNotification } from '../contexts/NotificationContext';
+import { later } from '../utils';
+
 import useFleetbase from '../hooks/use-fleetbase';
 
 const getCurrentScreen = (tabNavigation) => {
@@ -25,7 +25,7 @@ const DriverLayout = ({ children, state, descriptors, navigation: tabNavigation 
     const { fleetbase } = useFleetbase();
     const { getChannel } = useChat();
     const { addNotificationListener, removeNotificationListener } = useNotification();
-    const { reloadActiveOrders } = useOrderManager();
+
 
     useEffect(() => {
         if (!fleetbase) {
@@ -67,36 +67,7 @@ const DriverLayout = ({ children, state, descriptors, navigation: tabNavigation 
                 }
             }
 
-            if (typeof id === 'string' && id.startsWith('order_')) {
-                // Reload active orders
-                reloadActiveOrders();
 
-                try {
-                    const order = await fleetbase.orders.findRecord(id);
-                    const orderId = order.id;
-                    const { tabName, screenName, screenParams } = getCurrentScreen(tabNavigation);
-
-                    const isOnDriverTaskTab = tabName === 'DriverTaskTab';
-                    const isOrderModalOpen = screenName === 'OrderModal' && screenParams?.order?.id === orderId;
-
-                    if (!isOnDriverTaskTab) {
-                        tabNavigation.navigate('DriverTaskTab', { screen: 'DriverOrderManagement' });
-                    }
-
-                    if (!isOrderModalOpen) {
-                        later(() => {
-                            tabNavigation.navigate('DriverTaskTab', {
-                                screen: 'OrderModal',
-                                params: { order: order.serialize() },
-                            });
-                        }, 100);
-                    } else {
-                        console.log('[Navigation] Order modal already open for this order.');
-                    }
-                } catch (err) {
-                    console.warn('Error navigating to order:', err);
-                }
-            }
         };
 
         addNotificationListener(handlePushNotification);
